@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#1c1c28"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="ReadLog"/>
+<title>ReadLog 📖</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #13131f;
+    --bg2: #1c1c2e;
+    --card: #22223a;
+    --border: #2e2e4a;
+    --accent: #f0c060;
+    --accent2: #e8a840;
+    --text: #eeeaf4;
+    --text2: #9090b8;
+    --text3: #555578;
+    --red: #e06070;
+    --green: #60c890;
+    --r: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  input, textarea { font-family: inherit; }
+
+  /* ── LAYOUT ── */
+  #app { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+  /* ── HEADER ── */
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 0 20px; }
+  .logo { font-family: 'Lora', serif; font-size: 1.5rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .topbar-right { display: flex; gap: 8px; align-items: center; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 10px; background: var(--card); color: var(--text2); font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: .15s; }
+  .icon-btn:hover { background: var(--border); color: var(--text); }
+
+  /* ── VIEWS ── */
+  .view { display: none; }
+  .view.active { display: block; animation: fadeUp .2s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+  /* ── DASHBOARD ── */
+  .page-title { font-family: 'Lora', serif; font-size: 1.6rem; font-weight: 700; margin-bottom: 4px; }
+  .page-sub { color: var(--text3); font-size: .82rem; margin-bottom: 18px; }
+
+  .streak-box { background: linear-gradient(135deg, #2a2010, #1c1c2e); border: 1px solid #3a3010; border-radius: var(--r); padding: 14px 16px; display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .streak-fire { font-size: 1.8rem; }
+  .streak-num { font-family: 'Lora', serif; font-size: 1.8rem; font-weight: 700; color: var(--accent); line-height: 1; }
+  .streak-label { font-size: .7rem; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; }
+  .streak-msg { margin-left: auto; font-size: .78rem; color: var(--text2); font-style: italic; }
+
+  .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .book-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 14px; cursor: pointer; position: relative; transition: .2s; }
+  .book-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .book-emoji { font-size: 2rem; display: block; margin-bottom: 10px; }
+  .book-name { font-family: 'Lora', serif; font-size: .92rem; font-weight: 600; color: var(--text); line-height: 1.3; word-break: break-word; }
+  .book-author { font-size: .7rem; color: var(--text3); margin-top: 3px; }
+  .book-count { font-size: .7rem; color: var(--text2); margin-top: 8px; }
+  .book-del { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 6px; background: transparent; color: var(--text3); font-size: .7rem; display: flex; align-items: center; justify-content: center; opacity: 0; transition: .15s; }
+  .book-card:hover .book-del { opacity: 1; background: #3a1520; color: var(--red); }
+
+  .empty-box { text-align: center; padding: 50px 20px; color: var(--text3); }
+  .empty-box .e-icon { font-size: 3rem; margin-bottom: 12px; opacity: .6; }
+  .empty-box p { font-size: .88rem; margin-bottom: 16px; }
+
+  /* ── BUTTONS ── */
+  .btn-primary { background: var(--accent); color: #1a0f00; font-weight: 600; font-size: .86rem; padding: 10px 18px; border-radius: 9px; transition: .15s; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-ghost { background: var(--card); color: var(--text2); font-weight: 500; font-size: .86rem; padding: 10px 14px; border-radius: 9px; border: 1px solid var(--border); transition: .15s; }
+  .btn-ghost:hover { background: var(--border); color: var(--text); }
+  .btn-danger { background: #2a1018; color: var(--red); font-weight: 500; font-size: .86rem; padding: 10px 14px; border-radius: 9px; border: 1px solid #3a1520; transition: .15s; }
+  .btn-danger:hover { background: #3a1520; }
+
+  /* ── BOOK VIEW ── */
+  .view-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .view-head-left h2 { font-family: 'Lora', serif; font-size: 1.4rem; font-weight: 700; }
+  .view-head-left p { font-size: .78rem; color: var(--text3); margin-top: 3px; }
+  .view-head-right { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .entry-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; cursor: pointer; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; transition: .15s; }
+  .entry-card:hover { border-color: var(--accent); }
+  .entry-card.today { border-color: #3a3010; background: linear-gradient(135deg, #22221a, #22223a); }
+  .entry-date { font-family: 'Lora', serif; font-size: .95rem; font-weight: 600; }
+  .entry-time { font-size: .72rem; color: var(--text3); margin-top: 2px; }
+  .entry-preview { font-size: .78rem; color: var(--text2); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+  .entry-chevron { color: var(--text3); font-size: 1.1rem; flex-shrink: 0; }
+
+  /* ── EDITOR ── */
+  .editor-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .editor-date { font-family: 'Lora', serif; font-size: 1.3rem; font-weight: 700; }
+  .editor-time { font-size: .72rem; color: var(--text3); margin-top: 2px; }
+  .editor-actions { display: flex; gap: 8px; }
+  .editor-book-tag { display: inline-block; background: #2a2010; color: var(--accent); font-size: .72rem; padding: 4px 12px; border-radius: 99px; margin-bottom: 20px; }
+
+  .sec { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; margin-bottom: 14px; transition: .15s; }
+  .sec:focus-within { border-color: #4a4030; }
+  .sec-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+  .sec-num { background: #2a2010; color: var(--accent); font-size: .65rem; font-weight: 600; padding: 3px 8px; border-radius: 5px; flex-shrink: 0; margin-top: 2px; font-family: monospace; }
+  .sec-title { font-family: 'Lora', serif; font-size: .95rem; font-weight: 600; }
+  .sec-prompt { font-size: .75rem; color: var(--text3); margin-top: 2px; }
+
+  textarea.note-ta { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text); font-size: .88rem; line-height: 1.6; resize: vertical; outline: none; min-height: 80px; transition: .15s; }
+  textarea.note-ta:focus { border-color: #4a4030; }
+  textarea.note-ta::placeholder { color: var(--text3); }
+
+  /* bullets */
+  .bullets { display: flex; flex-direction: column; gap: 7px; margin-bottom: 9px; }
+  .bullet-row { display: flex; align-items: flex-start; gap: 8px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+  .bullet-dot { color: var(--accent); font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+  .bullet-input { flex: 1; background: none; border: none; color: var(--text); font-size: .86rem; line-height: 1.5; outline: none; resize: none; min-height: 20px; }
+  .bullet-input::placeholder { color: var(--text3); }
+  .bullet-del { width: 20px; height: 20px; border-radius: 5px; background: none; color: var(--text3); font-size: .65rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: .15s; }
+  .bullet-del:hover { background: #3a1520; color: var(--red); }
+  .add-bullet { width: 100%; padding: 8px; background: none; border: 1px dashed var(--border); border-radius: 8px; color: var(--text3); font-size: .8rem; transition: .15s; }
+  .add-bullet:hover { border-color: var(--accent); color: var(--accent); }
+
+  .save-bar { display: flex; align-items: center; gap: 6px; color: var(--text3); font-size: .7rem; padding: 10px 0 20px; font-family: monospace; }
+  .save-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .save-dot.saving { background: var(--accent); animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
+
+  /* ── MODAL ── */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; backdrop-filter: blur(4px); }
+  .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 380px; overflow: hidden; animation: fadeUp .2s ease; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+  .modal-head h3 { font-family: 'Lora', serif; font-size: 1rem; }
+  .modal-body { padding: 16px 18px; }
+  .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  label.lbl { display: block; font-size: .75rem; color: var(--text2); margin-bottom: 5px; margin-top: 12px; font-weight: 500; }
+  label.lbl:first-child { margin-top: 0; }
+  input.finput { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; color: var(--text); font-size: .88rem; outline: none; transition: .15s; }
+  input.finput:focus { border-color: var(--accent); }
+  .err { color: var(--red); font-size: .78rem; margin-top: 8px; }
+
+  .emoji-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .em-btn { width: 38px; height: 38px; border-radius: 8px; background: var(--bg); border: 2px solid transparent; font-size: 1.3rem; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: .15s; }
+  .em-btn:hover { transform: scale(1.1); }
+  .em-btn.sel { border-color: var(--accent); background: #2a2010; }
+
+  /* ── TOAST ── */
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 9px 20px; border-radius: 99px; font-size: .84rem; z-index: 9999; display: none; white-space: nowrap; box-shadow: 0 4px 20px rgba(0,0,0,.4); }
+
+  /* ── UTIL ── */
+  .hidden { display: none !important; }
+  .flex { display: flex; }
+  .gap8 { gap: 8px; }
+  .back-btn { display: flex; align-items: center; gap: 6px; color: var(--text2); font-size: .84rem; cursor: pointer; margin-bottom: 16px; }
+  .back-btn:hover { color: var(--accent); }
+
+  @media(max-width:380px) { .books-grid { grid-template-columns: repeat(2,1fr); } }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo" onclick="goHome()">📖 ReadLog</div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+    </div>
+  </div>
+
+  <!-- ══ VIEW: DASHBOARD ══ -->
+  <div class="view active" id="v-dash">
+    <div class="page-title">My Books</div>
+    <div class="page-sub" id="dash-sub">0 / 100 books</div>
+
+    <div id="streak-box" class="streak-box hidden">
+      <span class="streak-fire">🔥</span>
+      <div>
+        <div class="streak-num" id="streak-num">0</div>
+        <div class="streak-label">Day Streak</div>
+      </div>
+      <div class="streak-msg" id="streak-msg">Keep reading!</div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+      <button class="btn-primary" onclick="openAddBookModal()">+ Add Book</button>
+    </div>
+
+    <div class="books-grid" id="books-grid"></div>
+
+    <div class="empty-box hidden" id="books-empty">
+      <div class="e-icon">📚</div>
+      <p>No books yet. Add your first book!</p>
+      <button class="btn-primary" onclick="openAddBookModal()">Add Book</button>
+    </div>
+  </div>
+
+  <!-- ══ VIEW: BOOK ══ -->
+  <div class="view" id="v-book">
+    <div class="back-btn" onclick="goHome()">← All Books</div>
+    <div class="view-head">
+      <div class="view-head-left">
+        <h2 id="book-title-disp">—</h2>
+        <p id="book-sub-disp">0 entries</p>
+      </div>
+      <div class="view-head-right">
+        <button class="btn-primary" onclick="openTodayEntry()">+ Today's Notes</button>
+        <button class="btn-ghost" onclick="exportBook()" title="Export">⬇ Export</button>
+      </div>
+    </div>
+
+    <div id="entries-list"></div>
+    <div class="empty-box hidden" id="entries-empty">
+      <div class="e-icon">✍️</div>
+      <p>No entries yet. Start your first reading session!</p>
+      <button class="btn-primary" onclick="openTodayEntry()">Write First Entry</button>
+    </div>
+  </div>
+
+  <!-- ══ VIEW: EDITOR ══ -->
+  <div class="view" id="v-editor">
+    <div class="back-btn" onclick="goToBook()">← Back to entries</div>
+
+    <div class="editor-meta">
+      <div>
+        <div class="editor-date" id="ed-date">—</div>
+        <div class="editor-time" id="ed-time">—</div>
+      </div>
+      <div class="editor-actions">
+        <button class="btn-ghost" onclick="copyEntry()">📋 Copy</button>
+        <button class="btn-danger" onclick="confirmDelEntry()">🗑 Delete</button>
+      </div>
+    </div>
+    <div class="editor-book-tag" id="ed-book-tag">Book</div>
+
+    <!-- Section 1 -->
+    <div class="sec">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <div>
+          <div class="sec-title">Yesterday's Learning</div>
+          <div class="sec-prompt">Where did you apply yesterday's learning?</div>
+        </div>
+      </div>
+      <textarea class="note-ta" id="f-yesterday" placeholder="Describe how you used yesterday's insights in real life..." rows="4" oninput="scheduleSave()"></textarea>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="sec">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <div>
+          <div class="sec-title">Today's Actionable Points</div>
+          <div class="sec-prompt">What will you do differently starting today?</div>
+        </div>
+      </div>
+      <div class="bullets" id="bullets-list"></div>
+      <button class="add-bullet" onclick="addBullet('', true)">+ Add Point</button>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="sec">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <div>
+          <div class="sec-title">Core Lesson Learned</div>
+          <div class="sec-prompt">One key insight from today's reading</div>
+        </div>
+      </div>
+      <textarea class="note-ta" id="f-lesson" placeholder="Write the most important insight you want to remember..." rows="3" oninput="scheduleSave()"></textarea>
+    </div>
+
+    <div class="save-bar">
+      <span class="save-dot" id="save-dot"></span>
+      <span id="save-txt">All saved</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ ADD BOOK MODAL ══ -->
+<div class="overlay hidden" id="m-add">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Add New Book</h3>
+      <button class="icon-btn" onclick="closeModal('m-add')">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="lbl">Book Title *</label>
+      <input class="finput" id="m-title" placeholder="e.g. Atomic Habits" maxlength="80" onkeydown="if(event.key==='Enter')doAddBook()"/>
+      <label class="lbl">Author (optional)</label>
+      <input class="finput" id="m-author" placeholder="e.g. James Clear" maxlength="60"/>
+      <label class="lbl">Pick an Emoji</label>
+      <div class="emoji-row" id="emoji-row"></div>
+      <div class="err hidden" id="m-err"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="closeModal('m-add')">Cancel</button>
+      <button class="btn-primary" onclick="doAddBook()">Add Book</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CONFIRM DELETE MODAL ══ -->
+<div class="overlay hidden" id="m-del">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="del-title">Confirm Delete</h3>
+      <button class="icon-btn" onclick="closeModal('m-del')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="del-msg" style="font-size:.88rem;color:var(--text2);line-height:1.6"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="closeModal('m-del')">Cancel</button>
+      <button class="btn-danger" id="del-confirm-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  READLOG — All-in-one Script
+// ══════════════════════════════════════════
+
+// ── STATE ──
+const S = { bookId: null, entryId: null, saveTimer: null };
+
+// ── STORAGE (localStorage, simple JSON) ──
+function getBooks() { try { return JSON.parse(localStorage.getItem('rl_books')||'[]'); } catch{ return []; } }
+function saveBooks(b) { localStorage.setItem('rl_books', JSON.stringify(b)); }
+function getEntries(bookId) { try { return JSON.parse(localStorage.getItem('rl_e_'+bookId)||'[]'); } catch{ return []; } }
+function saveEntries(bookId, arr) { localStorage.setItem('rl_e_'+bookId, JSON.stringify(arr)); }
+
+// ── UTILS ──
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function todayKey() {
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function fmtDate(ts) { return new Date(ts).toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'}); }
+function fmtTime(ts) { return new Date(ts).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }
+function fmtShort(ts) { return new Date(ts).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); }
+function esc(s){ if(!s)return''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toast(msg, ms=2200) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.display='block';
+  clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none', ms);
+}
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── THEME ──
+function initTheme() {
+  const t=localStorage.getItem('rl_theme')||'dark';
+  applyTheme(t);
+}
+function applyTheme(t) {
+  if(t==='light') {
+    document.documentElement.style.setProperty('--bg','#f5f2ec');
+    document.documentElement.style.setProperty('--bg2','#ede9e0');
+    document.documentElement.style.setProperty('--card','#ffffff');
+    document.documentElement.style.setProperty('--border','#d8d4c8');
+    document.documentElement.style.setProperty('--text','#1a1810');
+    document.documentElement.style.setProperty('--text2','#5a5848');
+    document.documentElement.style.setProperty('--text3','#9a9888');
+    document.documentElement.style.setProperty('--accent','#c4881a');
+    document.documentElement.style.setProperty('--accent2','#a87010');
+    document.getElementById('themeBtn').textContent='🌙';
+  } else {
+    document.documentElement.style.setProperty('--bg','#13131f');
+    document.documentElement.style.setProperty('--bg2','#1c1c2e');
+    document.documentElement.style.setProperty('--card','#22223a');
+    document.documentElement.style.setProperty('--border','#2e2e4a');
+    document.documentElement.style.setProperty('--text','#eeeaf4');
+    document.documentElement.style.setProperty('--text2','#9090b8');
+    document.documentElement.style.setProperty('--text3','#555578');
+    document.documentElement.style.setProperty('--accent','#f0c060');
+    document.documentElement.style.setProperty('--accent2','#e8a840');
+    document.getElementById('themeBtn').textContent='☀️';
+  }
+  localStorage.setItem('rl_theme', t);
+}
+function toggleTheme() {
+  const cur=localStorage.getItem('rl_theme')||'dark';
+  applyTheme(cur==='dark'?'light':'dark');
+}
+
+// ── STREAK ──
+function calcStreak() {
+  const books=getBooks();
+  const dateSet=new Set();
+  books.forEach(b=>{ getEntries(b.id).forEach(e=>dateSet.add(e.dateKey)); });
+  let streak=0;
+  const d=new Date();
+  while(true){
+    const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    if(!dateSet.has(k)) break;
+    streak++; d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
+// ── DASHBOARD ──
+function goHome() {
+  S.bookId=null; S.entryId=null;
+  renderDashboard();
+  showView('v-dash');
+}
+
+function renderDashboard() {
+  const books=getBooks();
+  document.getElementById('dash-sub').textContent=`${books.length} / 100 books`;
+
+  const streak=calcStreak();
+  const sb=document.getElementById('streak-box');
+  if(streak>0){
+    document.getElementById('streak-num').textContent=streak;
+    document.getElementById('streak-msg').textContent=streak>=7?'🎉 Amazing!':streak>=3?'🙌 Great!':'Nice start!';
+    sb.classList.remove('hidden');
+  } else { sb.classList.add('hidden'); }
+
+  const grid=document.getElementById('books-grid');
+  const empty=document.getElementById('books-empty');
+  if(books.length===0){ grid.innerHTML=''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+
+  grid.innerHTML='';
+  books.forEach(book=>{
+    const entries=getEntries(book.id);
+    const div=document.createElement('div');
+    div.className='book-card';
+    div.innerHTML=`
+      <span class="book-emoji">${book.emoji||'📖'}</span>
+      <div class="book-name">${esc(book.title)}</div>
+      ${book.author?`<div class="book-author">${esc(book.author)}</div>`:''}
+      <div class="book-count">${entries.length} ${entries.length===1?'entry':'entries'}</div>
+      <button class="book-del" onclick="event.stopPropagation();confirmDelBook('${book.id}','${esc(book.title)}')" title="Delete">✕</button>
+    `;
+    div.onclick=()=>openBook(book.id);
+    grid.appendChild(div);
+  });
+}
+
+// ── BOOK VIEW ──
+function openBook(bookId) {
+  S.bookId=bookId;
+  const book=getBooks().find(b=>b.id===bookId);
+  if(!book) return;
+  document.getElementById('book-title-disp').textContent=book.title;
+  renderEntries();
+  showView('v-book');
+}
+
+function renderEntries() {
+  const entries=getEntries(S.bookId).sort((a,b)=>b.createdAt-a.createdAt);
+  const list=document.getElementById('entries-list');
+  const empty=document.getElementById('entries-empty');
+  document.getElementById('book-sub-disp').textContent=`${entries.length} ${entries.length===1?'entry':'entries'}`;
+
+  if(entries.length===0){ list.innerHTML=''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+
+  const today=todayKey();
+  list.innerHTML='';
+  entries.forEach(entry=>{
+    const isToday=entry.dateKey===today;
+    const preview=entry.yesterday||entry.lesson||(entry.actions&&entry.actions[0])||'No content yet';
+    const div=document.createElement('div');
+    div.className=`entry-card${isToday?' today':''}`;
+    div.innerHTML=`
+      <div style="flex:1;min-width:0">
+        <div class="entry-date">${isToday?'📝 Today':fmtShort(entry.createdAt)}</div>
+        <div class="entry-time">${fmtTime(entry.createdAt)}</div>
+        <div class="entry-preview">${esc(preview)}</div>
+      </div>
+      <span class="entry-chevron">›</span>
+    `;
+    div.onclick=()=>openEntry(entry.id);
+    list.appendChild(div);
+  });
+}
+
+// ── EDITOR ──
+function openTodayEntry() {
+  const dk=todayKey();
+  let entries=getEntries(S.bookId);
+  let entry=entries.find(e=>e.dateKey===dk);
+  if(!entry){
+    entry={ id:uid(), bookId:S.bookId, dateKey:dk, createdAt:Date.now(), updatedAt:Date.now(), yesterday:'', actions:[''], lesson:'' };
+    entries.unshift(entry);
+    saveEntries(S.bookId, entries);
+  }
+  openEntry(entry.id);
+}
+
+function openEntry(entryId) {
+  const entries=getEntries(S.bookId);
+  const entry=entries.find(e=>e.id===entryId);
+  if(!entry) return;
+  S.entryId=entryId;
+
+  const book=getBooks().find(b=>b.id===S.bookId);
+  document.getElementById('ed-date').textContent=fmtDate(entry.createdAt);
+  document.getElementById('ed-time').textContent='Created at '+fmtTime(entry.createdAt);
+  document.getElementById('ed-book-tag').textContent='📖 '+(book?book.title:'—');
+
+  document.getElementById('f-yesterday').value=entry.yesterday||'';
+  document.getElementById('f-lesson').value=entry.lesson||'';
+  renderBullets(entry.actions||['']);
+  setSave('saved');
+  showView('v-editor');
+}
+
+function goToBook() {
+  clearTimeout(S.saveTimer);
+  doSave();
+  renderEntries();
+  showView('v-book');
+}
+
+// ── BULLETS ──
+function renderBullets(actions) {
+  const list=document.getElementById('bullets-list');
+  list.innerHTML='';
+  const items=actions.length?actions:[''];
+  items.forEach(t=>addBullet(t, false));
+}
+
+function addBullet(text='', focus=false) {
+  const list=document.getElementById('bullets-list');
+  const row=document.createElement('div');
+  row.className='bullet-row';
+  row.innerHTML=`
+    <span class="bullet-dot">•</span>
+    <textarea class="bullet-input" rows="1" placeholder="Actionable point...">${esc(text)}</textarea>
+    <button class="bullet-del" onclick="delBullet(this)">✕</button>
+  `;
+  const ta=row.querySelector('.bullet-input');
+  ta.addEventListener('input',()=>{ autoGrow(ta); scheduleSave(); });
+  ta.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); addBullet('',true); scheduleSave(); }
+  });
+  autoGrow(ta);
+  list.appendChild(row);
+  if(focus) ta.focus();
+}
+
+function delBullet(btn) {
+  const rows=document.querySelectorAll('.bullet-row');
+  if(rows.length>1){ btn.closest('.bullet-row').remove(); scheduleSave(); }
+}
+
+function autoGrow(el) { el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
+
+function getBullets() {
+  return Array.from(document.querySelectorAll('.bullet-input')).map(t=>t.value.trim()).filter(Boolean);
+}
+
+// ── SAVE ──
+function scheduleSave() {
+  setSave('saving');
+  clearTimeout(S.saveTimer);
+  S.saveTimer=setTimeout(doSave, 700);
+}
+
+function doSave() {
+  if(!S.entryId) return;
+  const entries=getEntries(S.bookId);
+  const i=entries.findIndex(e=>e.id===S.entryId);
+  if(i<0) return;
+  entries[i].yesterday=document.getElementById('f-yesterday').value;
+  entries[i].lesson=document.getElementById('f-lesson').value;
+  entries[i].actions=getBullets();
+  entries[i].updatedAt=Date.now();
+  saveEntries(S.bookId, entries);
+  setSave('saved');
+}
+
+function setSave(s) {
+  const dot=document.getElementById('save-dot');
+  const txt=document.getElementById('save-txt');
+  dot.className='save-dot'+(s==='saving'?' saving':'');
+  txt.textContent=s==='saving'?'Saving...':'All saved';
+}
+
+// ── COPY ENTRY ──
+function copyEntry() {
+  if(!S.entryId) return;
+  const entry=getEntries(S.bookId).find(e=>e.id===S.entryId);
+  const book=getBooks().find(b=>b.id===S.bookId);
+  if(!entry) return;
+  const actions=(entry.actions||[]).filter(Boolean);
+  const text=[
+    `📖 ${book?.title||'Book'}`,
+    `📅 ${fmtDate(entry.createdAt)}  ·  ${fmtTime(entry.createdAt)}`,
+    '',
+    `═══ 01 · Yesterday's Learning ═══`,
+    entry.yesterday||'(empty)',
+    '',
+    `═══ 02 · Today's Actionable Points ═══`,
+    ...(actions.length?actions.map((a,i)=>`  ${i+1}. ${a}`):['(empty)']),
+    '',
+    `═══ 03 · Core Lesson Learned ═══`,
+    entry.lesson||'(empty)',
+    '',
+    `— ReadLog`
+  ].join('\n');
+  navigator.clipboard.writeText(text).then(()=>toast('✅ Copied!')).catch(()=>toast('❌ Copy failed'));
+}
+
+// ── EXPORT ──
+function exportBook() {
+  const book=getBooks().find(b=>b.id===S.bookId);
+  const entries=getEntries(S.bookId).sort((a,b)=>b.createdAt-a.createdAt);
+  if(!entries.length){ toast('No entries to export'); return; }
+  const text=['READLOG EXPORT','Book: '+(book?.title||''), 'Entries: '+entries.length, 'Exported: '+new Date().toLocaleString('en-IN'), '', ...entries.map(e=>{
+    const acts=(e.actions||[]).filter(Boolean);
+    return ['━━━━━━━━━━━━━━━━━━━━━━━━━━━━━','📅 '+fmtDate(e.createdAt)+'  ·  '+fmtTime(e.createdAt),'━━━━━━━━━━━━━━━━━━━━━━━━━━━━━','','[01] Yesterday\'s Learning',e.yesterday||'—','','[02] Actionable Points',...(acts.length?acts.map((a,i)=>`  ${i+1}. ${a}`):['—']),'','[03] Core Lesson',e.lesson||'—',''].join('\n');
+  })].join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(text);
+  a.download='ReadLog_'+(book?.title||'book').replace(/\s+/g,'_')+'_'+todayKey()+'.txt';
+  a.click();
+  toast('📄 Exported!');
+}
+
+// ── ADD BOOK MODAL ──
+const EMOJIS=['📖','📚','🔖','📕','📗','📘','📙','📓','📔','📒','🗒️','✍️','🧠','💡','🌟','🚀','🌿','🎯','⚡','🔥','🌍','🎨','🎭','💎','🏆'];
+let pickedEmoji='📖';
+
+function openAddBookModal() {
+  document.getElementById('m-title').value='';
+  document.getElementById('m-author').value='';
+  document.getElementById('m-err').classList.add('hidden');
+  pickedEmoji='📖';
+  const row=document.getElementById('emoji-row');
+  row.innerHTML='';
+  EMOJIS.forEach(em=>{
+    const btn=document.createElement('button');
+    btn.className='em-btn'+(em==='📖'?' sel':'');
+    btn.textContent=em; btn.type='button';
+    btn.onclick=()=>{ pickedEmoji=em; row.querySelectorAll('.em-btn').forEach(b=>b.classList.remove('sel')); btn.classList.add('sel'); };
+    row.appendChild(btn);
+  });
+  document.getElementById('m-add').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('m-title').focus(), 80);
+}
+
+function doAddBook() {
+  const title=document.getElementById('m-title').value.trim();
+  const author=document.getElementById('m-author').value.trim();
+  const err=document.getElementById('m-err');
+  if(!title){ err.textContent='Title is required'; err.classList.remove('hidden'); return; }
+  const books=getBooks();
+  if(books.length>=100){ err.textContent='Max 100 books reached'; err.classList.remove('hidden'); return; }
+  if(books.some(b=>b.title.toLowerCase()===title.toLowerCase())){ err.textContent='This book already exists'; err.classList.remove('hidden'); return; }
+  books.unshift({ id:uid(), title, author, emoji:pickedEmoji, createdAt:Date.now() });
+  saveBooks(books);
+  closeModal('m-add');
+  toast('📖 "'+title+'" added!');
+  renderDashboard();
+}
+
+// ── DELETE ──
+function confirmDelBook(bookId, title) {
+  document.getElementById('del-title').textContent='Delete Book';
+  document.getElementById('del-msg').innerHTML=`Delete "<strong>${esc(title)}</strong>" and ALL its entries? This cannot be undone.`;
+  document.getElementById('del-confirm-btn').onclick=()=>{ doDelBook(bookId); };
+  document.getElementById('m-del').classList.remove('hidden');
+}
+
+function doDelBook(bookId) {
+  const books=getBooks().filter(b=>b.id!==bookId);
+  saveBooks(books);
+  localStorage.removeItem('rl_e_'+bookId);
+  closeModal('m-del');
+  toast('🗑 Book deleted');
+  renderDashboard();
+}
+
+function confirmDelEntry() {
+  document.getElementById('del-title').textContent='Delete Entry';
+  document.getElementById('del-msg').textContent='Delete this entry permanently? Cannot be undone.';
+  document.getElementById('del-confirm-btn').onclick=doDelEntry;
+  document.getElementById('m-del').classList.remove('hidden');
+}
+
+function doDelEntry() {
+  if(!S.entryId) return;
+  const entries=getEntries(S.bookId).filter(e=>e.id!==S.entryId);
+  saveEntries(S.bookId, entries);
+  S.entryId=null;
+  closeModal('m-del');
+  toast('🗑 Entry deleted');
+  renderEntries();
+  showView('v-book');
+}
+
+// ── MODAL ──
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+document.querySelectorAll('.overlay').forEach(o=>{
+  o.addEventListener('click', e=>{ if(e.target===o) closeModal(o.id); });
+});
+
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){
+    document.querySelectorAll('.overlay:not(.hidden)').forEach(o=>closeModal(o.id));
+  }
+});
+
+window.addEventListener('beforeunload', ()=>{ clearTimeout(S.saveTimer); doSave(); });
+
+// ── SERVICE WORKER ──
+if('serviceWorker' in navigator){
+  const sw=`
+const C='rl-v1';
+self.addEventListener('install',e=>{ e.waitUntil(caches.open(C).then(c=>c.addAll(['./']).catch(()=>{})).then(()=>self.skipWaiting())); });
+self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
+self.addEventListener('fetch',e=>{ if(e.request.method!=='GET')return; e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{ if(res&&res.status===200){ const cl=res.clone(); caches.open(C).then(c=>c.put(e.request,cl)); } return res; }).catch(()=>caches.match('./')))); });
+  `;
+  const blob=new Blob([sw],{type:'text/javascript'});
+  const url=URL.createObjectURL(blob);
+  navigator.serviceWorker.register(url).catch(()=>{});
+}
+
+// ── INIT ──
+initTheme();
+renderDashboard();
+</script>
+</body>
+</html>
